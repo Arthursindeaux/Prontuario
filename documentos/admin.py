@@ -1,3 +1,11 @@
-from django.contrib import admin
+"""Admin do app documentos: DELIBERADAMENTE VAZIO.
 
-# Register your models here.
+Documento é dado CLÍNICO e NÃO é registrado no admin do Django (mesma regra
+de clinico/admin.py). Registrar criaria um CRUD clínico no admin genérico,
+cuja proteção dependeria de acertar has_*_permission para todo papel — e um
+superuser ou is_staff mal provisionado furaria o isolamento. Não registrar
+elimina a superfície inteira: não existe rota de admin que alcance a tabela.
+
+O único caminho ao documento é a API, guardada por IsMedicoDono (só o médico
+dono passa).
+"""

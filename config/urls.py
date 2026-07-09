@@ -9,6 +9,8 @@ from rest_framework_simplejwt.views import (
 
 from pacientes.views import PacienteViewSet
 from clinico.views import DadosClinicosViewSet, ConsultaViewSet
+from agenda.views import AgendamentoViewSet
+from documentos.views import DocumentoViewSet
 
 # basename é obrigatório: os ViewSets definem get_queryset() dinâmico e não
 # expõem o atributo .queryset de onde o router inferiria o nome.
@@ -16,6 +18,8 @@ router = DefaultRouter()
 router.register('pacientes', PacienteViewSet, basename='paciente')
 router.register('dados-clinicos', DadosClinicosViewSet, basename='dadosclinicos')
 router.register('consultas', ConsultaViewSet, basename='consulta')
+router.register('agendamentos', AgendamentoViewSet, basename='agendamento')
+router.register('documentos', DocumentoViewSet, basename='documento')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
