@@ -1,0 +1,7 @@
+DEBUG=True
+SECRET_KEY=django-insecure-troque-essa-chave-depois
+DB_NAME=prontuario
+DB_USER=postgres
+DB_PASSWORD=sua_senha_aqui
+DB_HOST=localhost
+DB_PORT=5432
