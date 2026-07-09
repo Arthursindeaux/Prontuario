@@ -8,7 +8,12 @@ from rest_framework_simplejwt.views import (
 )
 
 from pacientes.views import PacienteViewSet
-from clinico.views import DadosClinicosViewSet, ConsultaViewSet
+from clinico.views import (
+    DadosClinicosViewSet,
+    ConsultaViewSet,
+    ExameModeloViewSet,
+    PedidoExameViewSet,
+)
 from agenda.views import AgendamentoViewSet
 from documentos.views import DocumentoViewSet
 
@@ -18,6 +23,8 @@ router = DefaultRouter()
 router.register('pacientes', PacienteViewSet, basename='paciente')
 router.register('dados-clinicos', DadosClinicosViewSet, basename='dadosclinicos')
 router.register('consultas', ConsultaViewSet, basename='consulta')
+router.register('exames-modelo', ExameModeloViewSet, basename='examemodelo')
+router.register('pedidos-exame', PedidoExameViewSet, basename='pedidoexame')
 router.register('agendamentos', AgendamentoViewSet, basename='agendamento')
 router.register('documentos', DocumentoViewSet, basename='documento')
 

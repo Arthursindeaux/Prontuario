@@ -54,11 +54,27 @@ class IsMedicoOuSecretariaVinculada(BasePermission):
         return False
 
 
+def _dono_medico_id(obj):
+    """ID do médico dono do registro clínico.
+
+    Dois formatos convivem no app clínico:
+      - FK 'medico' direta (Documento, ExameModelo, PedidoExame);
+      - dono alcançado por paciente.medico (DadosClinicos, Consulta), que não
+        têm FK medico própria.
+    Preferimos a FK direta quando existe; senão, caímos no paciente.
+    """
+    medico_id = getattr(obj, 'medico_id', None)
+    if medico_id is not None:
+        return medico_id
+    return obj.paciente.medico_id
+
+
 class IsMedicoDono(BasePermission):
     """CLÍNICO: só o médico dono. Secretária é barrada SEMPRE (mesmo vinculada).
 
     has_permission já derruba a secretária com 403 antes do queryset rodar.
-    O objeto é DadosClinicos ou Consulta, cujo dono é paciente.medico.
+    O objeto é qualquer registro clínico, cujo dono é resolvido por
+    _dono_medico_id (FK medico direta ou via paciente.medico).
     """
 
     def has_permission(self, request, view):
@@ -68,4 +84,4 @@ class IsMedicoDono(BasePermission):
         user = request.user
         if not is_medico(user):
             return False
-        return obj.paciente.medico_id == user.medico.id
+        return _dono_medico_id(obj) == user.medico.id

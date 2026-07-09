@@ -1,6 +1,7 @@
 """Admin do app clínico: DELIBERADAMENTE VAZIO.
 
-Dado clínico (DadosClinicos, Consulta) NÃO é registrado no admin do Django.
+Dado clínico (DadosClinicos, Consulta, ExameModelo, PedidoExame) NÃO é
+registrado no admin do Django.
 Registrar criaria um CRUD clínico no admin genérico, cuja proteção dependeria
 de acertar has_*_permission para todo papel — e um superuser ou is_staff mal
 provisionado furaria o isolamento. Não registrar elimina a superfície inteira:
