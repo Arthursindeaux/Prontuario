@@ -35,6 +35,25 @@ def medico_ids_da_secretaria(user):
     ).values_list('medico_id', flat=True)
 
 
+def existe_vinculo(user_a, user_b):
+    """True se um dos users é médico e o outro é secretária vinculada a ele,
+    em qualquer ordem.
+
+    É a regra que autoriza uma conversa: médico não fala com médico,
+    secretária não fala com secretária, e nem com médico ao qual não está
+    vinculada. O par tem de ser exatamente (médico, secretária vinculada).
+    """
+    if is_medico(user_a) and is_secretaria(user_b):
+        medico, secretaria = user_a, user_b
+    elif is_secretaria(user_a) and is_medico(user_b):
+        medico, secretaria = user_b, user_a
+    else:
+        return False
+    return SecretariaMedico.objects.filter(
+        secretaria=secretaria, medico=medico.medico
+    ).exists()
+
+
 class IsMedicoOuSecretariaVinculada(BasePermission):
     """ADMINISTRATIVO: passa o médico dono OU a secretária vinculada ao dono.
 

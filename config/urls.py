@@ -16,6 +16,7 @@ from clinico.views import (
 )
 from agenda.views import AgendamentoViewSet
 from documentos.views import DocumentoViewSet
+from mensagens.views import MensagemViewSet
 
 # basename é obrigatório: os ViewSets definem get_queryset() dinâmico e não
 # expõem o atributo .queryset de onde o router inferiria o nome.
@@ -27,6 +28,7 @@ router.register('exames-modelo', ExameModeloViewSet, basename='examemodelo')
 router.register('pedidos-exame', PedidoExameViewSet, basename='pedidoexame')
 router.register('agendamentos', AgendamentoViewSet, basename='agendamento')
 router.register('documentos', DocumentoViewSet, basename='documento')
+router.register('mensagens', MensagemViewSet, basename='mensagem')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
