@@ -17,6 +17,7 @@ from clinico.views import (
 from agenda.views import AgendamentoViewSet
 from documentos.views import DocumentoViewSet
 from mensagens.views import MensagemViewSet
+from accounts.views import RegistroView, MeuPinView, VincularMedicoView
 
 # basename é obrigatório: os ViewSets definem get_queryset() dinâmico e não
 # expõem o atributo .queryset de onde o router inferiria o nome.
@@ -35,4 +36,13 @@ urlpatterns = [
     path('api/', include(router.urls)),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+
+    # Provisionamento e vínculo por PIN (auto-serviço, sem CRUD/router).
+    path('api/registro/', RegistroView.as_view(), name='registro'),
+    path('api/meu-pin/', MeuPinView.as_view(), name='meu-pin'),
+    path(
+        'api/vincular-medico/',
+        VincularMedicoView.as_view(),
+        name='vincular-medico',
+    ),
 ]

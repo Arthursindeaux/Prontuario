@@ -54,6 +54,22 @@ def existe_vinculo(user_a, user_b):
     ).exists()
 
 
+class IsMedico(BasePermission):
+    """Barreira de papel: só médico (com perfil Medico). Usada nas ações de
+    auto-serviço que são 'do médico' — ver o próprio PIN. Secretária → 403."""
+
+    def has_permission(self, request, view):
+        return is_medico(request.user)
+
+
+class IsSecretaria(BasePermission):
+    """Barreira de papel: só secretária. Usada em vincular-medico.
+    Médico → 403 (não faz sentido um médico se vincular a outro)."""
+
+    def has_permission(self, request, view):
+        return is_secretaria(request.user)
+
+
 class IsMedicoOuSecretariaVinculada(BasePermission):
     """ADMINISTRATIVO: passa o médico dono OU a secretária vinculada ao dono.
 
