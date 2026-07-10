@@ -1,0 +1,12 @@
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100vh;
+}
+
+/* Fundo da página (cinza-azulado claro do protótipo), como fallback
+   caso o conteúdo não preencha a viewport. */
+body {
+  background-color: #f5f7fa;
+}

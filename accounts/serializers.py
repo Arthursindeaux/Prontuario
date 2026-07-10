@@ -9,8 +9,41 @@ import re
 
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import User, Medico, SecretariaMedico
+
+
+# O frontend fala "doctor"/"secretary" (mesmo vocabulário do GET /api/me/).
+# Aqui fazemos o mapeamento INVERSO ao do MeView: role → papel do domínio.
+PAPEL_POR_ROLE = {
+    'doctor': User.Papel.MEDICO,
+    'secretary': User.Papel.SECRETARIA,
+}
+
+
+class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
+    """Login por e-mail.
+
+    O SimpleJWT padrão autentica pelo USERNAME_FIELD (aqui, `username`).
+    Neste projeto username == email, mas o frontend envia { email, password }.
+    Trocamos o campo aceito no corpo de `username` por `email` e resolvemos o
+    username internamente antes da validação padrão do SimpleJWT.
+
+    Se o e-mail não existir, deixamos o username vazio: o authenticate falha e
+    o SimpleJWT devolve 401 — sem revelar se o e-mail está ou não cadastrado.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields.pop(self.username_field, None)
+        self.fields['email'] = serializers.EmailField()
+
+    def validate(self, attrs):
+        email = attrs.get('email', '')
+        user = User.objects.filter(email__iexact=email).first()
+        attrs[self.username_field] = user.get_username() if user else ''
+        return super().validate(attrs)
 
 
 def gerar_medico_com_pin(user):
@@ -33,10 +66,19 @@ def gerar_medico_com_pin(user):
 class RegistroSerializer(serializers.Serializer):
     """Cadastro público. Cria User (+ Medico com PIN, se papel MEDICO).
 
+    O corpo fala o vocabulário do frontend: `role` = "doctor"/"secretary"
+    (o mesmo que o GET /api/me/ devolve). Traduzimos para o papel do domínio
+    (MEDICO/SECRETARIA) via PAPEL_POR_ROLE na hora de salvar.
+
     Todos os campos entram opcionais no nível de campo para que a mensagem
     'Preencha todos os campos' governe o vazio — em vez de erros soltos
     campo a campo. As demais regras (senhas, tamanho, e-mail duplicado)
     rodam em validate() na ordem da spec.
+
+    TODO(segurança): o cadastro como "doctor" é ABERTO — qualquer pessoa pode
+    se registrar como médico e virar dono de dados clínicos. Isto é dívida
+    técnica que PRECISA ser resolvida antes de produção (verificação de CRM
+    ou aprovação manual). NÃO implementar a verificação aqui agora.
     """
 
     nome_completo = serializers.CharField(required=False, allow_blank=True)
@@ -47,8 +89,10 @@ class RegistroSerializer(serializers.Serializer):
     confirmacao_senha = serializers.CharField(
         required=False, allow_blank=True, write_only=True
     )
-    papel = serializers.ChoiceField(
-        choices=User.Papel.choices, required=False, allow_blank=True
+    # required=False/allow_blank: role vazio cai no "Preencha todos os campos";
+    # um role fora da lista, porém, é barrado pelo ChoiceField (choices explícitos).
+    role = serializers.ChoiceField(
+        choices=list(PAPEL_POR_ROLE.keys()), required=False, allow_blank=True
     )
 
     def validate(self, attrs):
@@ -56,9 +100,9 @@ class RegistroSerializer(serializers.Serializer):
         email = attrs.get('email', '')
         senha = attrs.get('senha', '')
         confirmacao_senha = attrs.get('confirmacao_senha', '')
-        papel = attrs.get('papel', '')
+        role = attrs.get('role', '')
 
-        if not all([nome_completo, email, senha, confirmacao_senha, papel]):
+        if not all([nome_completo, email, senha, confirmacao_senha, role]):
             raise serializers.ValidationError('Preencha todos os campos.')
 
         if senha != confirmacao_senha:
@@ -78,12 +122,13 @@ class RegistroSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         email = validated_data['email']
+        papel = PAPEL_POR_ROLE[validated_data['role']]
         with transaction.atomic():
             user = User(
                 username=email,
                 email=email,
                 nome_completo=validated_data['nome_completo'],
-                papel=validated_data['papel'],
+                papel=papel,
             )
             user.set_password(validated_data['senha'])
             user.save()

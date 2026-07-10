@@ -9,12 +9,13 @@ class RegistroTests(APITestCase):
     """Cadastro público (seção 1 da spec)."""
 
     def _payload(self, **over):
+        # O corpo fala o vocabulário do frontend: role "doctor"/"secretary".
         base = {
             'nome_completo': 'Dra. Ana',
             'email': 'ana@exemplo.com',
             'senha': 'senha123',
             'confirmacao_senha': 'senha123',
-            'papel': User.Papel.MEDICO,
+            'role': 'doctor',
         }
         base.update(over)
         return base
@@ -44,15 +45,26 @@ class RegistroTests(APITestCase):
     def test_cadastro_secretaria_sem_medico_nem_pin(self):
         resp = self.client.post(
             reverse('registro'),
-            self._payload(
-                email='sec@exemplo.com', papel=User.Papel.SECRETARIA
-            ),
+            self._payload(email='sec@exemplo.com', role='secretary'),
         )
         self.assertEqual(resp.status_code, 201)
         user = User.objects.get(email='sec@exemplo.com')
         self.assertEqual(user.papel, User.Papel.SECRETARIA)
         self.assertFalse(hasattr(user, 'medico'))
         self.assertNotIn('pin', resp.data)
+
+    def test_role_invalido_400(self):
+        resp = self.client.post(
+            reverse('registro'), self._payload(role='admin')
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(User.objects.filter(email='ana@exemplo.com').exists())
+
+    def test_role_em_branco_400(self):
+        resp = self.client.post(
+            reverse('registro'), self._payload(role='')
+        )
+        self.assertEqual(resp.status_code, 400)
 
     def test_senhas_divergentes_400(self):
         resp = self.client.post(
@@ -85,6 +97,69 @@ class RegistroTests(APITestCase):
         user = User.objects.get(email='ana@exemplo.com')
         self.assertNotEqual(user.password, 'senha123')
         self.assertTrue(user.check_password('senha123'))
+
+
+class LoginEMeTests(APITestCase):
+    """Login por e-mail (A1) e GET /api/me/ (A2)."""
+
+    def setUp(self):
+        self.medico_user = User.objects.create_user(
+            username='medico@exemplo.com',
+            email='medico@exemplo.com',
+            password='senha123',
+            papel=User.Papel.MEDICO,
+            nome_completo='Dr. Login',
+        )
+        Medico.objects.create(user=self.medico_user, pin='654321')
+        self.secretaria = User.objects.create_user(
+            username='sec@exemplo.com',
+            email='sec@exemplo.com',
+            password='senha123',
+            papel=User.Papel.SECRETARIA,
+            nome_completo='Sec. Login',
+        )
+
+    def test_login_por_email_devolve_tokens(self):
+        resp = self.client.post(
+            reverse('token_obtain_pair'),
+            {'email': 'medico@exemplo.com', 'password': 'senha123'},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('access', resp.data)
+        self.assertIn('refresh', resp.data)
+
+    def test_login_email_inexistente_401(self):
+        resp = self.client.post(
+            reverse('token_obtain_pair'),
+            {'email': 'ninguem@exemplo.com', 'password': 'senha123'},
+        )
+        self.assertEqual(resp.status_code, 401)
+
+    def test_login_senha_errada_401(self):
+        resp = self.client.post(
+            reverse('token_obtain_pair'),
+            {'email': 'medico@exemplo.com', 'password': 'errada'},
+        )
+        self.assertEqual(resp.status_code, 401)
+
+    def test_me_medico_mapeia_role_doctor(self):
+        self.client.force_authenticate(self.medico_user)
+        resp = self.client.get(reverse('me'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data['role'], 'doctor')
+        self.assertEqual(resp.data['name'], 'Dr. Login')
+        self.assertEqual(resp.data['email'], 'medico@exemplo.com')
+        self.assertEqual(resp.data['id'], self.medico_user.id)
+
+    def test_me_secretaria_mapeia_role_secretary(self):
+        self.client.force_authenticate(self.secretaria)
+        resp = self.client.get(reverse('me'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data['role'], 'secretary')
+
+    def test_me_anonimo_401(self):
+        resp = self.client.get(reverse('me'))
+        self.assertEqual(resp.status_code, 401)
 
 
 class MeuPinTests(APITestCase):
@@ -195,7 +270,7 @@ class FluxoPontaAPontaTests(APITestCase):
                 'email': 'fluxo@exemplo.com',
                 'senha': 'senha123',
                 'confirmacao_senha': 'senha123',
-                'papel': User.Papel.MEDICO,
+                'role': 'doctor',
             },
         )
         self.assertEqual(resp_medico.status_code, 201)
@@ -225,7 +300,7 @@ class FluxoPontaAPontaTests(APITestCase):
                 'email': 'secfluxo@exemplo.com',
                 'senha': 'senha123',
                 'confirmacao_senha': 'senha123',
-                'papel': User.Papel.SECRETARIA,
+                'role': 'secretary',
             },
         )
         self.assertEqual(resp_sec.status_code, 201)

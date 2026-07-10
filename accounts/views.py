@@ -8,13 +8,44 @@ pontuais de auto-serviço:
 A trava é por PAPEL (permissions IsMedico/IsSecretaria), não por queryset.
 """
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import Medico, SecretariaMedico
+from .models import Medico, SecretariaMedico, User
 from .permissions import IsMedico, IsSecretaria
-from .serializers import RegistroSerializer, VincularMedicoSerializer
+from .serializers import (
+    EmailTokenObtainPairSerializer,
+    RegistroSerializer,
+    VincularMedicoSerializer,
+)
+
+
+class EmailTokenObtainPairView(TokenObtainPairView):
+    """POST /api/token/ — login por e-mail ({ email, password })."""
+
+    serializer_class = EmailTokenObtainPairSerializer
+
+
+class MeView(APIView):
+    """GET /api/me/ — dados do usuário logado.
+
+    Traduz o papel do domínio (MEDICO/SECRETARIA) para os valores que o
+    frontend consome no switch de navegação: "doctor" / "secretary".
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        role = 'doctor' if user.papel == User.Papel.MEDICO else 'secretary'
+        return Response({
+            'id': user.id,
+            'name': user.nome_completo or user.username,
+            'email': user.email,
+            'role': role,
+        })
 
 
 def _dados_publicos_medico(medico):
